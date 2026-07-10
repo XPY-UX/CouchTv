@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CouchTv - Stream Your Favorites</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --accent-primary: #00d9ff;
+            --accent-secondary: #ff6b35;
+            --border-color: #2a2a2a;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: linear-gradient(180deg, rgba(15, 15, 15, 0.95) 0%, rgba(15, 15, 15, 0.8) 100%);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+        }
+
+        nav .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 3rem;
+        }
+
+        nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+        nav a:hover,
+        nav a.active {
+            color: var(--accent-primary);
+        }
+
+        nav a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -0.5rem;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-primary), transparent);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                width: 0;
+            }
+            to {
+                width: 100%;
+            }
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Sections */
+        section {
+            display: none;
+            min-height: 100vh;
+            padding-top: 80px;
+            animation: fadeIn 0.6s ease;
+        }
+
+        section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Hero Section */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: calc(100vh - 80px);
+            gap: 4rem;
+        }
+
+        .hero-content h1 {
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            letter-spacing: -1px;
+        }
+
+        .hero-content h1 .gradient-text {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-content p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            max-width: 500px;
+            line-height: 1.8;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #00b8cc);
+            color: var(--bg-primary);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn-primary:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 2px solid var(--accent-primary);
+            box-shadow: inset 0 0 20px rgba(0, 217, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 217, 255, 0.1);
+            transform: translateY(-3px);
+            box-shadow: inset 0 0 20px rgba(0, 217, 255, 0.3), 0 0 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-secondary:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-tertiary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-tertiary:hover {
+            background: rgba(0, 217, 255, 0.05);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        /* Hero Visual */
+        .hero-visual {
+            flex: 1;
+            position: relative;
+            height: 500px;
+        }
+
+        .movie-card-hero {
+            position: absolute;
+            width: 280px;
+            height: 380px;
+            background: linear-gradient(135deg, var(--bg-secondary), rgba(0, 217, 255, 0.1));
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            animation: float 4s ease-in-out infinite;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        }
+
+        .movie-card-hero:nth-child(2) {
+            transform: rotate(-5deg) translateX(100px) translateY(80px);
+            animation-delay: 1s;
+            opacity: 0.8;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* Features Section */
+        .features {
+            padding: 6rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title h2 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .section-title p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.1), rgba(0, 217, 255, 0.05));
+            border: 1px solid rgba(0, 217, 255, 0.1);
+            border-radius: 1rem;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(0, 217, 255, 0.2), transparent);
+            border-radius: 50%;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(0, 217, 255, 0.1));
+            border-color: rgba(0, 217, 255, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 217, 255, 0.15);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-card p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        /* Watch Section */
+        .watch {
+            padding: 4rem 0;
+        }
+
+        .watch-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .watch-header h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+        }
+
+        .watch-placeholder {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 107, 53, 0.05));
+            border: 2px dashed rgba(0, 217, 255, 0.3);
+            border-radius: 1rem;
+            padding: 4rem;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .watch-placeholder h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-primary);
+        }
+
+        .watch-placeholder p {
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* Streaming Section */
+        .streaming {
+            padding: 4rem 0;
+        }
+
+        .streaming-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .streaming-card {
+            background: linear-gradient(135deg, var(--bg-secondary), rgba(0, 217, 255, 0.05));
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 2rem;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .streaming-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-primary);
+            box-shadow: 0 20px 50px rgba(0, 217, 255, 0.2);
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 107, 53, 0.05));
+        }
+
+        .streaming-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent-primary);
+        }
+
+        .streaming-card p {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(0, 217, 255, 0.1);
+            color: var(--accent-primary);
+            padding: 0.35rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+        }
+
+        /* Stats Section */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+            padding-top: 4rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 3rem 0;
+            margin-top: 6rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-section h4 {
+            margin-bottom: 1rem;
+        }
+
+        .footer-section ul {
+            list-style: none;
+        }
+
+        .footer-section a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            display: block;
+            margin-bottom: 0.75rem;
+        }
+
+        .footer-section a:hover {
+            color: var(--accent-primary);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid var(--border-color);
+            padding-top: 2rem;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            nav ul {
+                gap: 1.5rem;
+            }
+
+            .hero {
+                flex-direction: column;
+                gap: 2rem;
+            }
+
+            .hero-visual {
+                height: 300px;
+            }
+
+            .movie-card-hero {
+                width: 200px;
+                height: 280px;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <div class="logo">CouchTv</div>
+            <ul>
+                <li><a class="nav-link active" data-section="home">Home</a></li>
+                <li><a class="nav-link" data-section="watch">Watch</a></li>
+                <li><a class="nav-link" data-section="streaming">Streaming</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Home Section -->
+    <section id="home" class="active">
+        <div class="container">
+            <div class="hero">
+                <div class="hero-content">
+                    <h1>Your Couch, Your <span class="gradient-text">Entertainment</span></h1>
+                    <p>Get comfortable and dive into endless entertainment. Movies, TV shows, and documentaries at your fingertips. No limits, no ads, just pure streaming bliss.</p>
+                    <div class="hero-buttons">
+                        <button class="btn btn-primary" onclick="navigateTo('watch')">Start Watching</button>
+                        <button class="btn btn-secondary" onclick="navigateTo('streaming')">Learn More</button>
+                    </div>
+                </div>
+                <div class="hero-visual">
+                    <div class="movie-card-hero">
+                        <div style="width: 100%; height: 200px; background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(255, 107, 53, 0.2)); border-radius: 0.75rem; margin-bottom: 1rem;"></div>
+                        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">Featured Title</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Discover amazing content</p>
+                    </div>
+                    <div class="movie-card-hero">
+                        <div style="width: 100%; height: 200px; background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(0, 217, 255, 0.2)); border-radius: 0.75rem; margin-bottom: 1rem;"></div>
+                        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">New Release</h3>
+                        <p style="color: var(--text-secondary); font-size: 0.9rem;">Watch first</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="features">
+            <div class="container">
+                <div class="section-title">
+                    <h2>Why Choose CouchTv?</h2>
+                    <p>Everything you need for the ultimate streaming experience</p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">📺</div>
+                        <h3>4K Streaming</h3>
+                        <p>Experience crystal-clear picture quality with our ultra-HD streaming technology</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🎯</div>
+                        <h3>Smart Recommendations</h3>
+                        <p>Our AI learns your taste and suggests content you'll actually want to watch</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">📱</div>
+                        <h3>Multi-Device</h3>
+                        <p>Watch on any device, any time. Your progress syncs across all platforms</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">👥</div>
+                        <h3>Family Profiles</h3>
+                        <p>Create multiple profiles for everyone in your household with parental controls</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🌍</div>
+                        <h3>Global Library</h3>
+                        <p>Access thousands of titles from around the world in multiple languages</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">⚡</div>
+                        <h3>No Buffering</h3>
+                        <p>Adaptive streaming technology ensures smooth playback at any connection speed</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="container">
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number">50M+</div>
+                    <div class="stat-label">Active Users</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">10K+</div>
+                    <div class="stat-label">Titles Available</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">190+</div>
+                    <div class="stat-label">Countries</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Watch Section -->
+    <section id="watch" style="padding: 4rem 0; background: var(--bg-primary);">
+        <div class="container">
+            <!-- Featured Content -->
+            <div style="margin-bottom: 4rem;">
+                <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 1.5rem;">Featured This Week</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1.5rem;">
+                    <div class="feature-card" style="cursor: pointer;">
+                        <div style="width: 100%; padding-bottom: 150%; background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(255, 107, 53, 0.2)); border-radius: 0.75rem; position: relative; overflow: hidden;">
+                            <img src="https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=300" alt="Movie" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                            <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);"></div>
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 1rem; color: white;">
+                                <p style="font-weight: 600; margin: 0;">Action Thriller</p>
+                                <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 0.25rem 0 0 0;">4.8★</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feature-card" style="cursor: pointer;">
+                        <div style="width: 100%; padding-bottom: 150%; background: linear-gradient(135deg, rgba(255, 107, 53, 0.2), rgba(0, 217, 255, 0.2)); border-radius: 0.75rem; position: relative; overflow: hidden;">
+                            <img src="https://images.unsplash.com/photo-1505686994434-e3cc5abf1330?w=300" alt="Movie" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                            <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);"></div>
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 1rem; color: white;">
+                                <p style="font-weight: 600; margin: 0;">Drama Series</p>
+                                <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 0.25rem 0 0 0;">4.9★</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feature-card" style="cursor: pointer;">
+                        <div style="width: 100%; padding-bottom: 150%; background: linear-gradient(135deg, rgba(0, 217, 255, 0.15), rgba(255, 107, 53, 0.15)); border-radius: 0.75rem; position: relative; overflow: hidden;">
+                            <img src="https://images.unsplash.com/photo-1518992028579-1a7b0b57ff17?w=300" alt="Movie" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                            <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);"></div>
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 1rem; color: white;">
+                                <p style="font-weight: 600; margin: 0;">Comedy Special</p>
+                                <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 0.25rem 0 0 0;">4.6★</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="feature-card" style="cursor: pointer;">
+                        <div style="width: 100%; padding-bottom: 150%; background: linear-gradient(135deg, rgba(255, 107, 53, 0.15), rgba(0, 217, 255, 0.15)); border-radius: 0.75rem; position: relative; overflow: hidden;">
+                            <img src="https://images.unsplash.com/photo-1489599849228-da7bff1e3b0d?w=300" alt="Movie" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;">
+                            <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);"></div>
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 1rem; color: white;">
+                                <p style="font-weight: 600; margin: 0;">Sci-Fi Adventure</p>
+                                <p style="font-size: 0.85rem; color: rgba(255,255,255,0.7); margin: 0.25rem 0 0 0;">4.7★</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trending Now -->
+            <div style="margin-bottom: 4rem;">
+                <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 1.5rem;">Trending Now</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.2rem;">
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Mystery Series</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2024</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Love & Drama</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2024</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Crime Thriller</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2024</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1569163139394-de4798aa62b2?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Fantasy Epic</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2024</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Sci-Fi Adventure</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2023</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <img src="https://images.unsplash.com/photo-1551632706-5d0891a0a9d0?w=200" alt="Show" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                        <div style="padding: 0.75rem; background: var(--bg-secondary); border-top: 1px solid var(--border-color);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Animated Series</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">2024</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Releases -->
+            <div style="margin-bottom: 4rem;">
+                <h2 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 1.5rem;">New Releases</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1.2rem;">
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-primary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">NEW</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Latest Release</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">Today</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-primary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">NEW</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Fresh Content</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">Yesterday</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1516738901601-4d9c30ff8e7e?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-secondary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">HOT</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Trending</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">This Week</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1574169208507-84007bbb4d96?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-primary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">NEW</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Must Watch</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">This Month</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1563381013529-667a0adf8e1b?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-secondary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">HOT</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Fan Favorite</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">All Time</p>
+                        </div>
+                    </div>
+                    <div style="cursor: pointer; transition: transform 0.3s ease; border-radius: 0.75rem; overflow: hidden; border: 1px solid rgba(0, 217, 255, 0.3);" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="position: relative;">
+                            <img src="https://images.unsplash.com/photo-1533109752211-118fcf4312f0?w=200" alt="New Release" style="width: 100%; aspect-ratio: 2/3; object-fit: cover;">
+                            <div style="position: absolute; top: 0.5rem; right: 0.5rem; background: var(--accent-primary); color: var(--bg-primary); padding: 0.35rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 700;">NEW</div>
+                        </div>
+                        <div style="padding: 0.75rem; background: var(--bg-secondary);">
+                            <p style="margin: 0; font-size: 0.9rem; font-weight: 600;">Upcoming</p>
+                            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-secondary);">Coming Soon</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call to Action -->
+            <div style="text-align: center; padding: 3rem; background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 107, 53, 0.05)); border-radius: 1rem; border: 1px solid rgba(0, 217, 255, 0.2);">
+                <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem;">More Content Coming Soon</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 1.05rem;">Thousands of movies and shows are being added daily. Start your free trial now!</p>
+                <button class="btn btn-primary">Start Free Trial</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Streaming Section -->
+    <section id="streaming">
+        <div class="container">
+            <div class="section-title">
+                <h2>Streaming Plans</h2>
+                <p>Choose the perfect plan for you</p>
+            </div>
+
+            <div class="streaming-grid">
+                <div class="streaming-card">
+                    <span class="badge">BASIC</span>
+                    <h3>Standard</h3>
+                    <p>Perfect for individuals who love movies and shows</p>
+                    <div style="font-size: 2rem; font-weight: 700; margin: 1.5rem 0;">$9.99 <span style="font-size: 0.8rem; color: var(--text-secondary);">/month</span></div>
+                    <ul style="list-style: none; margin-bottom: 2rem;">
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Full HD (1080p)</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ 1 Screen at a time</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Ad-free experience</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Cancel anytime</li>
+                    </ul>
+                    <button class="btn btn-secondary" style="width: 100%;">Start Free Trial</button>
+                </div>
+
+                <div class="streaming-card">
+                    <span class="badge" style="background: rgba(255, 107, 53, 0.1); color: var(--accent-secondary); border-color: rgba(255, 107, 53, 0.2);">POPULAR</span>
+                    <h3>Premium</h3>
+                    <p>Best for families and simultaneous streaming</p>
+                    <div style="font-size: 2rem; font-weight: 700; margin: 1.5rem 0;">$15.99 <span style="font-size: 0.8rem; color: var(--text-secondary);">/month</span></div>
+                    <ul style="list-style: none; margin-bottom: 2rem;">
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ 4K Ultra HD</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ 4 Screens at once</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Ad-free experience</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Download & watch offline</li>
+                    </ul>
+                    <button class="btn btn-primary" style="width: 100%;">Get Premium</button>
+                </div>
+
+                <div class="streaming-card">
+                    <span class="badge">PRO</span>
+                    <h3>Pro</h3>
+                    <p>The ultimate streaming experience with all features</p>
+                    <div style="font-size: 2rem; font-weight: 700; margin: 1.5rem 0;">$19.99 <span style="font-size: 0.8rem; color: var(--text-secondary);">/month</span></div>
+                    <ul style="list-style: none; margin-bottom: 2rem;">
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ 4K Ultra HD</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ 6 Screens at once</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Early access to new titles</li>
+                        <li style="margin-bottom: 0.75rem; color: var(--text-secondary);">✓ Premium support</li>
+                    </ul>
+                    <button class="btn btn-secondary" style="width: 100%;">Start Free Trial</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>About</h4>
+                    <ul>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Careers</a></li>
+                        <li><a href="#">Blog</a></li>
+                        <li><a href="#">Press</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Support</h4>
+                    <ul>
+                        <li><a href="#">Help Center</a></li>
+                        <li><a href="#">Contact Us</a></li>
+                        <li><a href="#">FAQs</a></li>
+                        <li><a href="#">Status</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Cookie Policy</a></li>
+                        <li><a href="#">Accessibility</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Social</h4>
+                    <ul>
+                        <li><a href="#">Twitter</a></li>
+                        <li><a href="#">Facebook</a></li>
+                        <li><a href="#">Instagram</a></li>
+                        <li><a href="#">YouTube</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 CouchTv. All rights reserved. Your couch, your world.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Navigation functionality
+        const navLinks = document.querySelectorAll('.nav-link');
+        const sections = document.querySelectorAll('section');
+
+        function navigateTo(sectionId) {
+            // Hide all sections
+            sections.forEach(section => section.classList.remove('active'));
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            
+            // Update nav links
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.dataset.section === sectionId) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        // Nav link click handlers
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.dataset.section;
+                navigateTo(sectionId);
+            });
+        });
+
+        // Smooth scroll behavior
+        document.documentElement.style.scrollBehavior = 'smooth';
+    </script>
+</body>
+</html>
